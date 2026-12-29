@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — SGS School (Shri Govindram Seksaria High School, Pachora)</title>
+  <style>
+    :root {
+      --navy: #1A2A4A;
+      --gold: #D4902A;
+      --emerald: #1B7F4B;
+      --cream: #FAF7F0;
+      --text: #1F2937;
+      --muted: #4B5563;
+      --border: #E5E7EB;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Serif Devanagari", Georgia, "Segoe UI", Arial, sans-serif;
+      background: #F4F6FA;
+      color: var(--text);
+      line-height: 1.65;
+    }
+    header {
+      background: linear-gradient(135deg, #111D36, var(--navy));
+      color: #FFFFFF;
+      padding: 36px 20px 30px;
+      border-bottom: 5px solid var(--gold);
+      text-align: center;
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.85rem; color: #FFD67A; }
+    header p { margin: 4px 0; font-size: 0.98rem; color: #E2E8F0; }
+    .container {
+      max-width: 860px;
+      margin: 28px auto;
+      background: #FFFFFF;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 6px 24px rgba(17, 29, 54, 0.08);
+      padding: 30px 28px;
+    }
+    h2 {
+      color: var(--navy);
+      border-left: 5px solid var(--gold);
+      padding-left: 12px;
+      margin-top: 28px;
+      font-size: 1.25rem;
+    }
+    h3 { color: var(--emerald); margin-top: 20px; font-size: 1.05rem; }
+    ul { padding-left: 22px; }
+    li { margin-bottom: 8px; }
+    .badge {
+      display: inline-block;
+      background: var(--cream);
+      border: 1px solid var(--gold);
+      color: var(--navy);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-top: 10px;
+    }
+    .callout {
+      background: var(--cream);
+      border-left: 4px solid var(--emerald);
+      padding: 14px 16px;
+      border-radius: 8px;
+      margin: 18px 0;
+    }
+    .divider {
+      border: 0;
+      height: 2px;
+      background: linear-gradient(to right, var(--gold), #E5E7EB);
+      margin: 34px 0;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding: 18px 16px 36px;
+    }
+    a { color: #1E4D8C; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SGS School — Privacy Policy / गोपनीयता धोरण</h1>
+    <p>Shri Govindram Seksaria High School, Pachora (UDISE: 27031201718)</p>
+    <p>Package ID: com.aistudio.sgsschool.pachora.ochndg</p>
+    <span class="badge">Effective Date: 28 December 2026 &nbsp;|&nbsp; Version: V30.17</span>
+  </header>
+
+  <main class="container">
+    <div class="callout">
+      <strong>Summary:</strong> <strong>SGS School</strong> is an authorized internal school administration application for teachers, office clerks, and school administrators of Shri Govindram Seksaria High School, Pachora. We <strong>do not display ads</strong>, <strong>do not sell personal data</strong>, and <strong>do not share school data with third-party marketers</strong>.
+    </div>
+
+    <h2>1. Who Can Use This App</h2>
+    <p>This app is intended strictly for authorized adult school staff, teachers, clerks, peons, and school administrators (18+ years). It is <strong>not directed to children under 13</strong>. Student records displayed in the app are entered and managed solely by authorized school personnel for official educational administration.</p>
+
+    <h2>2. Information We Collect &amp; Process</h2>
+    <ul>
+      <li><strong>Account &amp; Sign-In Data:</strong> Username, assigned role, assigned class/division, and Google Sign-In identity (name, email address, unique user ID) via Android Credential Manager and Firebase Authentication.</li>
+      <li><strong>School Administration Records:</strong> Student enrollment details, daily attendance, fee records, certificates (Leaving Certificate, Bonafide, Attendance), early leave gate passes, scholarship records, and staff salary slips managed securely in the school's authorized Google Sheets / Apps Script backend and encrypted Firebase Firestore cache.</li>
+      <li><strong>Device Push Notification Token:</strong> Firebase Cloud Messaging (FCM) token, platform type (Android/Web), and basic device model info strictly to deliver official school notifications (attendance reminders, certificate issued alerts, LC approvals, and gate passes).</li>
+      <li><strong>Camera &amp; Selected Photos:</strong> Camera access is used only on demand for QR code verification and capturing student passport photos. Gallery selection uses Android's zero-permission Photo Picker; we do not request broad storage permissions.</li>
+      <li><strong>Biometric Unlock (Optional):</strong> App lock uses Android's system <code>BiometricPrompt</code> API. Fingerprint/face biometric data never leaves your device and is never collected or transmitted to our servers.</li>
+    </ul>
+
+    <h2>3. How We Use Information</h2>
+    <ul>
+      <li>Authenticating authorized staff accounts and enforcing role-based access control.</li>
+      <li>Synchronizing attendance, certificates, fees, and school records with offline queue reliability.</li>
+      <li>Sending timely, role-targeted school notifications via Google Firebase Cloud Messaging (FCM).</li>
+      <li>Maintaining audit logs for accountability of administrative updates.</li>
+    </ul>
+
+    <h2>4. Data Security &amp; Encryption</h2>
+    <p>All network communication uses encrypted HTTPS/TLS (cleartext HTTP traffic is disabled). Sensitive credentials are protected using Android security standards, automated cloud backup is disabled in the manifest (<code>allowBackup="false"</code>), and database access is restricted by Firebase Authentication and Firestore Security Rules.</p>
+
+    <h2>5. Third-Party Services Used</h2>
+    <ul>
+      <li><strong>Google Firebase (Authentication, Cloud Firestore, Cloud Messaging)</strong> — <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase Privacy Policy</a></li>
+      <li><strong>Google Sheets / Google Apps Script</strong> — School-owned Workspace backend for official records.</li>
+      <li><strong>Google ML Kit (on-device)</strong> — Barcode/QR scanning and face framing performed locally on your device.</li>
+    </ul>
+
+    <h2>6. Data Retention &amp; Deletion Requests</h2>
+    <p>Staff accounts and notification tokens are retained while the user remains actively employed by the school. Upon logout or role revocation, push tokens are deactivated. Official school student records are retained as mandated by Maharashtra State education record-keeping norms.</p>
+    <p>To request account deletion, data access, or correction, authorized staff may contact the school administrator at: <a href="mailto:sgs.app.pachora@gmail.com">sgs.app.pachora@gmail.com</a>.</p>
+
+    <h2>7. Changes to This Policy</h2>
+    <p>We may update this Privacy Policy as new app features are released. Any updated version will be published at this URL with an updated effective date.</p>
+
+    <hr class="divider" />
+
+    <h2>मराठी सारांश — गोपनीयता धोरण (Privacy Policy)</h2>
+    <p><strong>SGS School</strong> हे <strong>श्री गोविंदराम सेक्सरिया हायस्कूल, पाचोरा</strong> यांचे अधिकृत शालेय व्यवस्थापन अ‍ॅप असून ते फक्त शाळेतील अधिकृत शिक्षक, लिपिक, शिपाई व प्रशासकांसाठी (१८ वर्षांवरील कर्मचारी) तयार केले आहे. हे अ‍ॅप लहान मुलांसाठी नाही.</p>
+    <ul>
+      <li><strong>कोणतीही जाहिरात नाही व डेटा विक्री नाही:</strong> आम्ही कोणतीही जाहिरात दाखवत नाही व वापरकर्त्यांची किंवा विद्यार्थ्यांची माहिती कोणत्याही तृतीय-पक्ष मार्केटिंग कंपनीस विकत किंवा देत नाही.</li>
+      <li><strong>वापरलेल्या परवानग्या:</strong> कॅमेरा (QR कोड स्कॅनिंग व विद्यार्थी फोटो), नोटिफिकेशन (हजेरी रिमाइंडर, दाखले व मंजुरी अलर्ट), Photo Picker (फक्त निवडलेले फोटो) आणि बायोमेट्रिक लॉक (फक्त फोनवरच सुरक्षित).</li>
+      <li><strong>सुरक्षा:</strong> सर्व डेटा HTTPS/TLS द्वारे एन्क्रिप्टेड असतो आणि Firebase Authentication व Firestore सुरक्षा नियमांनुसार सुरक्षित ठेवला जातो.</li>
+      <li><strong>डेटा हटवणे व संपर्क:</strong> खाते किंवा डेटा संबंधित कोणत्याही विनंतीसाठी शाळेच्या प्रशासकाशी ईमेलद्वारे संपर्क साधा: <a href="mailto:sgs.app.pachora@gmail.com">sgs.app.pachora@gmail.com</a>.</li>
+    </ul>
+
+    <h2>Contact / संपर्क</h2>
+    <p>
+      <strong>Shri Govindram Seksaria High School, Pachora</strong><br />
+      District Jalgaon, Maharashtra, India<br />
+      Email: <a href="mailto:sgs.app.pachora@gmail.com">sgs.app.pachora@gmail.com</a>
+    </p>
+  </main>
+
+  <footer>
+    &copy; 2026 Shri Govindram Seksaria High School, Pachora &nbsp;|&nbsp; Official SGS School Management App
+  </footer>
+</body>
+</html>
