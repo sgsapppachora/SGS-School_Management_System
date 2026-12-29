@@ -174,7 +174,7 @@ function doPostCore_(e) {
   return handleAction(p, ""); // "" = JSON response — serial परत frontend ला येतो
 }
 
-var SERVER_VERSION = "V31";   // V31: In-App Update Alert, Registered Device Control, School-Wide Daily Gender Attendance (Girls/Boys/Total)
+var SERVER_VERSION = "V33";   // V33: Browser Google Sign-In Fallback (fixes MIUI/Play Credential Manager cancel) + Web Parity
 var SCHEMA_VERSION = 6;
 var SERVER_CAPABILITIES = ["bulkImportStudents", "deltaSync", "lcApproval", "qrHmac", "rateLimit", "prePromoCheck", "schoolFeeReport", "classFees", "feeConcession", "feeReceiptNo", "lcFeeCheck", "studentLeftStatus", "holidaysSync", "shortage75", "certVoid", "backdateAttLock", "absenceFollowup", "monthlyArchiveViewer", "sheetOptimizer", "healthScorecard", "autoWarmTrigger", "logBufferInstantFlush", "instantSync", "shardedEditVers", "teacherBootBundle", "lockSafeWrites", "postLogin", "versionRegistry", "schemaGuard", "lockJitterRetry", "phoneticSearch", "autoTrimRows", "weeklyHealthTrigger", "duplicateRepair", "propQuotaClean", "bilingualNameSearch", "schemaAutoFix", "autofillEng", "pagedSync", "clientErrorAnalyzer", "healthAlerts", "autoUpdate", "recycleBin", "autoRollGen", "dashBootBundle", "silentRefresh", "orphanPhotoClean", "oldLogTrim90", "contactDupAudit", "formulaAudit", "trend7d", "changeLogFilter", "dupCheck", "liveAttTicker", "staffQuickDash", "regNoChangeApproval", "sheetMaintSuite", "leftStudentsRegister", "lcSameSerialRevise", "fcmPush", "inAppUpdate", "deviceControl", "schoolDailyAttendance"];
 var _sgsSsMemo_ = {};
@@ -18440,9 +18440,9 @@ function tokenHash_(tok) {
 
 function getAppUpdateConfigObj_() {
   var props = PropertiesService.getScriptProperties();
-  var code = parseInt(props.getProperty("APP_LATEST_VERSION_CODE") || "3100", 10);
-  if (isNaN(code) || code < 1) code = 3100;
-  var name = String(props.getProperty("APP_LATEST_VERSION_NAME") || SERVER_VERSION || "V31").trim();
+  var code = parseInt(props.getProperty("APP_LATEST_VERSION_CODE") || "3200", 10);
+  if (isNaN(code) || code < 1) code = 3200;
+  var name = String(props.getProperty("APP_LATEST_VERSION_NAME") || SERVER_VERSION || "V32").trim();
   var force = props.getProperty("APP_FORCE_UPDATE") === "1";
   var url = String(props.getProperty("APP_PLAY_STORE_URL") || DEFAULT_PLAY_STORE_URL_).trim() || DEFAULT_PLAY_STORE_URL_;
   var msg = String(props.getProperty("APP_UPDATE_MESSAGE") || "").trim();

@@ -1,5 +1,5 @@
-// SGS School Management System — Offline PWA App Shell + Photo Cache + CDN/Font Cache + Background Sync + Web Push (V30.16)
-const CACHE_NAME = 'sgs-school-shell-v30.16';
+// SGS School Management System — Offline PWA App Shell + Photo Cache + CDN/Font Cache + Background Sync + Web Push (V32)
+const CACHE_NAME = 'sgs-school-shell-v32';
 const PHOTO_CACHE_NAME = 'sgs-photo-thumbs-v1';
 const CDN_CACHE_NAME = 'sgs-cdn-libs-v1';
 const BG_SYNC_TAG = 'sgs-offline-sync';
@@ -12,13 +12,14 @@ const BG_SYNC_META_KEY = 'bg_sync_meta_v1';
 const CORE_SHELL_URLS = [
   './',
   './index.html',
-  './script.js?v=30.16',
+  './script.js?v=32',
   './style.css?v=30.16',
-  './v30_features.js?v=30.16',
+  './v30_features.js?v=32',
   './v30_features.css?v=30.16',
-  './sheet_maint_v3007.js?v=30.16',
-  './left_students_v3011.js?v=30.16',
-  './push_v3016.js?v=30.16',
+  './sheet_maint_v3007.js?v=32',
+  './left_students_v3011.js?v=32',
+  './push_v3016.js?v=32',
+  './v32_features.js?v=32',
   './manifest.json'
 ];
 const OPTIONAL_SHELL_URLS = [

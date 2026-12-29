@@ -32,7 +32,7 @@ window.androidBackPressed = function() {
 
 
 // URL persistence & Daily First-Login Refresh
-var DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbx3radnDZUufS280lkWL_YdrpdtgKdI6Tpd28IzcCsZyRLEA3svmfCBc8TvjqnNCVra6A/exec';
+var DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbxRuubdYH1VGsFGUwk1-zICPkkRxlA0h8ZXrSgn8ZysbNFCasVdKbmUVQpHKdAO4RjYdQ/exec';
 var SGS_KNOWN_DEFAULT_URL_KEY = 'sgs_known_default_url';
 var SGS_DAILY_REFRESH_DATE_KEY = 'sgs_daily_refresh_date';
 var SGS_DAILY_REFRESH_MS_KEY = 'sgs_daily_refresh_ms';
@@ -1626,7 +1626,7 @@ var clientPerf = [];
 // नियम: पैसा/थकबाकी/फी जमा स्क्रीनवर कधीही जुना डेटा नाही • २४ तासांहून जुना cache वापरत नाही • अॅप-आवृत्ती बदलल्यास रद्द •
 //       प्रत्येकी ~300 KB / एकूण ~1 MB मर्यादा • Logout वर पूर्ण पुसले जाते • Token कधीही साठवत नाही (फक्त उत्तर).
 // =====================================================================
-var APP_VERSION = 'V30.16';
+var APP_VERSION = 'V33';
 var REQUIRED_SCHEMA_VERSION = 6;
 var REQUIRED_CAPABILITIES = ['bulkImportStudents', 'deltaSync', 'lcApproval', 'qrHmac', 'rateLimit', 'certVoid', 'backdateAttLock', 'absenceFollowup', 'monthlyArchiveViewer', 'sheetOptimizer', 'healthScorecard', 'autoWarmTrigger', 'logBufferInstantFlush', 'instantSync', 'shardedEditVers', 'teacherBootBundle', 'lockSafeWrites', 'postLogin', 'versionRegistry', 'phoneticSearch', 'bilingualNameSearch', 'autoTrimRows', 'weeklyHealthTrigger', 'duplicateRepair', 'propQuotaClean', 'schemaAutoFix', 'autofillEng', 'pagedSync', 'clientErrorAnalyzer', 'healthAlerts', 'autoUpdate', 'recycleBin', 'autoRollGen', 'dashBootBundle', 'silentRefresh', 'orphanPhotoClean', 'oldLogTrim90', 'contactDupAudit', 'formulaAudit', 'trend7d', 'leftStudentsRegister', 'lcSameSerialRevise'];
 var SWR_PREFIX = 'sgs_swr:';
@@ -14114,7 +14114,7 @@ function lcClassStartMr() {
 // ===== V19.58 — आवृत्ती-जुळणी: ॲप (GitHub) व सर्व्हर (Apps Script) यांच्या आवृत्त्या =====
 // • सर्व्हर नवा, ॲप जुना  → "ॲप Refresh करा" (सर्वांना)   • ॲप नवा, सर्व्हर जुना → "Apps Script Deploy करा" (फक्त Super/Master)
 // =====================================================================
-function verParts(v) { var m = /(\d+)\.(\d+)(?:\.(\d+))?/.exec(String(v || '')); return m ? [+m[1], +m[2], +(m[3] || 0)] : null; }
+function verParts(v) { var m = /(\d+)(?:\.(\d+))?(?:\.(\d+))?/.exec(String(v || '')); return m ? [+m[1], +(m[2] || 0), +(m[3] || 0)] : null; }
 function verCmp(a, b) { var x = verParts(a), y = verParts(b); if (!x || !y) return 0; for (var i = 0; i < 3; i++) { if (x[i] !== y[i]) return x[i] > y[i] ? 1 : -1; } return 0; }
 function verMinorCmp(a, b) { var x = verParts(a), y = verParts(b); if (!x || !y) return 0; return x[0] !== y[0] ? (x[0] > y[0] ? 1 : -1) : (x[1] !== y[1] ? (x[1] > y[1] ? 1 : -1) : 0); }
 var SGS_SRV_META_KEY = 'sgs_srv_meta_v1';
