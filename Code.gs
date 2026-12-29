@@ -174,9 +174,9 @@ function doPostCore_(e) {
   return handleAction(p, ""); // "" = JSON response — serial परत frontend ला येतो
 }
 
-var SERVER_VERSION = "V33";   // V33: Browser Google Sign-In Fallback (fixes MIUI/Play Credential Manager cancel) + Web Parity
+var SERVER_VERSION = "V34";   // V34: Portrait School Attendance Register with Class Subtotals + Backdate Cutoff Date + School Shift Management
 var SCHEMA_VERSION = 6;
-var SERVER_CAPABILITIES = ["bulkImportStudents", "deltaSync", "lcApproval", "qrHmac", "rateLimit", "prePromoCheck", "schoolFeeReport", "classFees", "feeConcession", "feeReceiptNo", "lcFeeCheck", "studentLeftStatus", "holidaysSync", "shortage75", "certVoid", "backdateAttLock", "absenceFollowup", "monthlyArchiveViewer", "sheetOptimizer", "healthScorecard", "autoWarmTrigger", "logBufferInstantFlush", "instantSync", "shardedEditVers", "teacherBootBundle", "lockSafeWrites", "postLogin", "versionRegistry", "schemaGuard", "lockJitterRetry", "phoneticSearch", "autoTrimRows", "weeklyHealthTrigger", "duplicateRepair", "propQuotaClean", "bilingualNameSearch", "schemaAutoFix", "autofillEng", "pagedSync", "clientErrorAnalyzer", "healthAlerts", "autoUpdate", "recycleBin", "autoRollGen", "dashBootBundle", "silentRefresh", "orphanPhotoClean", "oldLogTrim90", "contactDupAudit", "formulaAudit", "trend7d", "changeLogFilter", "dupCheck", "liveAttTicker", "staffQuickDash", "regNoChangeApproval", "sheetMaintSuite", "leftStudentsRegister", "lcSameSerialRevise", "fcmPush", "inAppUpdate", "deviceControl", "schoolDailyAttendance"];
+var SERVER_CAPABILITIES = ["bulkImportStudents", "deltaSync", "lcApproval", "qrHmac", "rateLimit", "prePromoCheck", "schoolFeeReport", "classFees", "feeConcession", "feeReceiptNo", "lcFeeCheck", "studentLeftStatus", "holidaysSync", "shortage75", "certVoid", "backdateAttLock", "absenceFollowup", "monthlyArchiveViewer", "sheetOptimizer", "healthScorecard", "autoWarmTrigger", "logBufferInstantFlush", "instantSync", "shardedEditVers", "teacherBootBundle", "lockSafeWrites", "postLogin", "versionRegistry", "schemaGuard", "lockJitterRetry", "phoneticSearch", "autoTrimRows", "weeklyHealthTrigger", "duplicateRepair", "propQuotaClean", "bilingualNameSearch", "schemaAutoFix", "autofillEng", "pagedSync", "clientErrorAnalyzer", "healthAlerts", "autoUpdate", "recycleBin", "autoRollGen", "dashBootBundle", "silentRefresh", "orphanPhotoClean", "oldLogTrim90", "contactDupAudit", "formulaAudit", "trend7d", "changeLogFilter", "dupCheck", "liveAttTicker", "staffQuickDash", "regNoChangeApproval", "sheetMaintSuite", "leftStudentsRegister", "lcSameSerialRevise", "fcmPush", "inAppUpdate", "deviceControl", "schoolDailyAttendance", "schoolShiftConfig", "backdateCutoffDate"];
 var _sgsSsMemo_ = {};
 var _sgsActiveSsMemo_ = null;
 function sgsOpenById_(id) {
@@ -750,6 +750,8 @@ function doPingAction_(p, cb) {
       rosterVer: rVerPing,
       studentsCacheWarm: warmCache,
       attBackdateDays: getAttBackdateDays_(),
+      attLockMode: getAttLockMode_(),
+      attAllowFromDate: getAttAllowFromDate_(),
       serverToday: todayStr(),
       schemaHealthy: schemaGuard.healthy,
       schemaIssues: schemaGuard.issues,
@@ -1110,6 +1112,9 @@ function doGetCore_(e) {
   if (p.action === "getSchoolDailyAttendance") {
     return doGetSchoolDailyAttendance(p, cb);
   }
+  if (p.action === "getSchoolShiftConfig") {
+    return doGetSchoolShiftConfig(p, cb);
+  }
   if (p.action === "promoteStudents" || p.action === "undoPromotion" ||
       p.action === "runBackup" || p.action === "setBackupSchedule" ||
       p.action === "archivePassedOut" || p.action === "restorePassedOut" ||
@@ -1140,7 +1145,8 @@ function doGetCore_(e) {
       p.action === "registerDeviceToken" || p.action === "unregisterDeviceToken" ||
       p.action === "sendTestPush" || p.action === "bulkChangeDivision" ||
       p.action === "sendPendingAttendancePush" || p.action === "saveCertPushConfig" ||
-      p.action === "saveAppUpdateConfig" || p.action === "revokeRegisteredDevice") {
+      p.action === "saveAppUpdateConfig" || p.action === "revokeRegisteredDevice" ||
+      p.action === "saveSchoolShiftConfig") {
     return handleAction(p, cb);
   }
   var a = p.action || "";
@@ -1385,6 +1391,8 @@ function handleAction(d, cb) {
       result = doSaveAppUpdateConfig(d);
     } else if (action === "revokeRegisteredDevice") {
       result = doRevokeRegisteredDevice(d);
+    } else if (action === "saveSchoolShiftConfig") {
+      result = doSaveSchoolShiftConfig(d);
     } else if (action === "requestRegNoChange") {
       result = doRequestRegNoChange(d);
     } else if (action === "reviewRegNoChange") {
@@ -1580,7 +1588,7 @@ var LOG_SKIP_ACTIONS = { ping:1, getAll:1, getStats:1, getDashboardStats:1, getA
 var LOG_BUF_KEY = "LOG_BUF_V1";
 var LOG_BUF_MAX_ROWS = 10;
 var LOG_BUF_MAX_MS = 10 * 60 * 1000;
-var LOG_IMMEDIATE_ACTIONS = { save_lc:1, update_lc:1, upsert_lc:1, issueLcFromRequest:1, reviseLcSameSerial:1, requestLeftStudent:1, reviewLeftStudent:1, reactivateLeftStudent:1, save_bf:1, upsert_bf:1, save_at:1, upsert_at:1, voidCertificate:1, promoteStudents:1, undoPromotion:1, startNewYear:1, archiveYear:1, runMonthlyArchiveNow:1, setStudentStatus:1, adjustFeeEntry:1, saveMonthlyArchiveConfig:1, bulkImportStudents:1, bulkChangeDivision:1, sendPendingAttendancePush:1, saveCertPushConfig:1, saveAppUpdateConfig:1, revokeRegisteredDevice:1 };
+var LOG_IMMEDIATE_ACTIONS = { save_lc:1, update_lc:1, upsert_lc:1, issueLcFromRequest:1, reviseLcSameSerial:1, requestLeftStudent:1, reviewLeftStudent:1, reactivateLeftStudent:1, save_bf:1, upsert_bf:1, save_at:1, upsert_at:1, voidCertificate:1, promoteStudents:1, undoPromotion:1, startNewYear:1, archiveYear:1, runMonthlyArchiveNow:1, setStudentStatus:1, adjustFeeEntry:1, saveMonthlyArchiveConfig:1, bulkImportStudents:1, bulkChangeDivision:1, sendPendingAttendancePush:1, saveCertPushConfig:1, saveAppUpdateConfig:1, revokeRegisteredDevice:1, saveSchoolShiftConfig:1 };
 function isLogInstantMode_() {
   try { return PropertiesService.getScriptProperties().getProperty("LOG_INSTANT_MODE") === "1"; } catch (e) { return false; }
 }
@@ -2609,8 +2617,23 @@ function doSaveAttendance(d) {
           message: "🔒 भविष्यातील तारखेची हजेरी नोंदवता येत नाही."
         };
       }
+      var lockMode = getAttLockMode_();
+      var allowFromDate = getAttAllowFromDate_();
       var backLimit = getAttBackdateDays_();
-      if (backLimit >= 0) {
+      if (lockMode === "fromDate" && allowFromDate && ISO_DATE_RE.test(allowFromDate)) {
+        if (date < allowFromDate) {
+          return {
+            status: "error",
+            code: "backdate_locked",
+            lockMode: "fromDate",
+            allowFromDate: allowFromDate,
+            backdateDays: backLimit,
+            date: date,
+            today: srvToday,
+            message: "🔒 मागील तारखेची हजेरी लॉक आहे! वर्गशिक्षक फक्त दि. " + allowFromDate + " पासून आजपर्यंतच्या हजेरीमध्येच बदल करू शकतात. जुन्या तारखेसाठी Super / Master ला विनंती करा."
+          };
+        }
+      } else if (backLimit >= 0) {
         var dmA = ISO_DATE_RE.exec(date);
         var dmT = ISO_DATE_RE.exec(srvToday);
         if (dmA && dmT) {
@@ -2621,6 +2644,8 @@ function doSaveAttendance(d) {
             return {
               status: "error",
               code: "backdate_locked",
+              lockMode: "days",
+              allowFromDate: "",
               backdateDays: backLimit,
               date: date,
               today: srvToday,
@@ -5572,6 +5597,8 @@ function buildTeacherDashboardObj_(iyatta, tukdi, date, noCache, optRoster) {
     notices: notices,
     pendingLcRequestsCount: lcReqSummaryT.pending,
     attBackdateDays: getAttBackdateDays_(),
+    attLockMode: getAttLockMode_(),
+    attAllowFromDate: getAttAllowFromDate_(),
     rosterVer: deltaVer_(),
     serverToday: todayStr()
   };
@@ -8111,11 +8138,11 @@ var VALID_ROLES = ["super","master","deo","cert","teacher","peon","staff"];
 // Users sheet मध्ये "Peon" / " Teacher " / " Staff " असे मोठ्या अक्षरात किंवा space सह लिहिले तरी लहान अक्षरात बदलून तपासतो.
 function normRole_(r) { return (r || "").toString().trim().toLowerCase(); }
 var AUTH_PUBLIC_ACTIONS = {ping:1, login:1, verify:1};
-var TEACHER_CLASS_ACTIONS = {getClassStudents:1, getTeacherDashboard:1, getTeacherBootBundle:1, saveAttendance:1, getAttendance:1, getAttendanceAnalytics:1, getEarlyLeave:1, saveEarlyLeave:1, getScholarship:1, saveScholarship:1, getFees:1, getTransport:1, getAttendanceLockConfig:1, getAbsenceFollowups:1, saveAbsenceFollowup:1, scanContactAndIdDuplicates:1, cleanStudentPhones:1, getClassActivityLog:1, getDiary:1, getLcRequests:1, getClassReportMovements:1, updateStudentEngName:1, checkClassFreshness:1, getStaffQuickDash:1, getAppUpdateConfig:1, getRegisteredDevices:1, revokeRegisteredDevice:1};   // V31
+var TEACHER_CLASS_ACTIONS = {getClassStudents:1, getTeacherDashboard:1, getTeacherBootBundle:1, saveAttendance:1, getAttendance:1, getAttendanceAnalytics:1, getEarlyLeave:1, saveEarlyLeave:1, getScholarship:1, saveScholarship:1, getFees:1, getTransport:1, getAttendanceLockConfig:1, getAbsenceFollowups:1, saveAbsenceFollowup:1, scanContactAndIdDuplicates:1, cleanStudentPhones:1, getClassActivityLog:1, getDiary:1, getLcRequests:1, getClassReportMovements:1, updateStudentEngName:1, checkClassFreshness:1, getStaffQuickDash:1, getAppUpdateConfig:1, getRegisteredDevices:1, revokeRegisteredDevice:1, getSchoolShiftConfig:1};   // V34
 // Peon (शिपाई) फक्त हेच करू शकतो: विद्यार्थी शोध/प्रोफाइल (getAll), घरी जाणाऱ्यांची यादी, मार्क-आउट, स्वतःचा Password बदल, स्वतःचा पगार दाखला
-var PEON_ACTIONS = {getAll:1, getStudentsDelta:1, getEarlyLeavePeon:1, markEarlyLeaveOut:1, changePassword:1, getPhotoData:1, getClassTeachers:1, getSalaryMeta:1, getSalaryRecord:1, getAnnualSalary:1, getForm16ArchiveList:1, getForm16ArchivePdf:1, logClientErrors:1, checkReqStatus:1, refreshSessionToken:1, getStaffQuickDash:1, registerDeviceToken:1, unregisterDeviceToken:1, getPushPublicConfig:1, getAppUpdateConfig:1, getRegisteredDevices:1, revokeRegisteredDevice:1};
+var PEON_ACTIONS = {getAll:1, getStudentsDelta:1, getEarlyLeavePeon:1, markEarlyLeaveOut:1, changePassword:1, getPhotoData:1, getClassTeachers:1, getSalaryMeta:1, getSalaryRecord:1, getAnnualSalary:1, getForm16ArchiveList:1, getForm16ArchivePdf:1, logClientErrors:1, checkReqStatus:1, refreshSessionToken:1, getStaffQuickDash:1, registerDeviceToken:1, unregisterDeviceToken:1, getPushPublicConfig:1, getAppUpdateConfig:1, getRegisteredDevices:1, revokeRegisteredDevice:1, getSchoolShiftConfig:1};
 // Staff (गैर-वर्गशिक्षक कर्मचारी) फक्त स्वतःचा पगार दाखला / वार्षिक विवरणपत्र / जुने Form 16 आणि स्वतःचा Password बदलू शकतो
-var STAFF_ACTIONS = {getSalaryMeta:1, getSalaryRecord:1, getAnnualSalary:1, getForm16ArchiveList:1, getForm16ArchivePdf:1, changePassword:1, logClientErrors:1, checkReqStatus:1, refreshSessionToken:1, getStaffQuickDash:1, registerDeviceToken:1, unregisterDeviceToken:1, getPushPublicConfig:1, getAppUpdateConfig:1, getRegisteredDevices:1, revokeRegisteredDevice:1};
+var STAFF_ACTIONS = {getSalaryMeta:1, getSalaryRecord:1, getAnnualSalary:1, getForm16ArchiveList:1, getForm16ArchivePdf:1, changePassword:1, logClientErrors:1, checkReqStatus:1, refreshSessionToken:1, getStaffQuickDash:1, registerDeviceToken:1, unregisterDeviceToken:1, getPushPublicConfig:1, getAppUpdateConfig:1, getRegisteredDevices:1, revokeRegisteredDevice:1, getSchoolShiftConfig:1};
 var _authSecretMem = null;
 
 function authSecret_() {
@@ -8274,7 +8301,7 @@ function doLogin(p, cb) {
       versionRegistry: getVersionRegistrySummary_(),
       schemaHealthy: schemaGuard.healthy, schemaIssues: schemaGuard.issues,
       healthAlerts: getHealthAlertsSummary_(false),
-      attBackdateDays: getAttBackdateDays_(), serverToday: todayStr(), serverTimeMs: Date.now(),
+      attBackdateDays: getAttBackdateDays_(), attLockMode: getAttLockMode_(), attAllowFromDate: getAttAllowFromDate_(), serverToday: todayStr(), serverTimeMs: Date.now(),
       webAppUrl: getLiveWebAppUrl_(), acYear: currentAcYear_(),
       user: {username: username, role: user.role, label: user.label, assignedClass: user.assignedClass}});
   } catch (err) {
@@ -8806,10 +8833,30 @@ function getAttBackdateDays_() {
   }
 }
 
+function getAttLockMode_() {
+  try {
+    var m = String(PropertiesService.getScriptProperties().getProperty("ATT_LOCK_MODE") || "days").trim();
+    return (m === "fromDate") ? "fromDate" : "days";
+  } catch (e) {
+    return "days";
+  }
+}
+
+function getAttAllowFromDate_() {
+  try {
+    var d = String(PropertiesService.getScriptProperties().getProperty("ATT_ALLOW_FROM_DATE") || "").trim();
+    return ISO_DATE_RE.test(d) ? d : "";
+  } catch (e) {
+    return "";
+  }
+}
+
 function doGetAttendanceLockConfig(p, cb) {
   return wrap(cb, {
     status: "ok",
     backdateDays: getAttBackdateDays_(),
+    lockMode: getAttLockMode_(),
+    allowFromDate: getAttAllowFromDate_(),
     today: todayStr()
   });
 }
@@ -8819,18 +8866,45 @@ function doSaveAttendanceLockConfig(d) {
     if (!isMasterOrSuper_(d.requesterRole)) {
       return {status:"error", code:"forbidden", message:"मागील हजेरी लॉक बदलण्याचा अधिकार फक्त Super / Master ला आहे."};
     }
+    var lockMode = String(d.lockMode || "days").trim() === "fromDate" ? "fromDate" : "days";
+    var props = PropertiesService.getScriptProperties();
+    var today = todayStr();
+    if (lockMode === "fromDate") {
+      var fromDate = String(d.allowFromDate || "").trim();
+      if (!ISO_DATE_RE.test(fromDate)) {
+        return {status:"error", message:"कृपया वैध तारीख निवडा (YYYY-MM-DD)."};
+      }
+      if (fromDate > today) {
+        return {status:"error", message:"भविष्यातील तारीख निवडता येत नाही (आज: " + today + ")."};
+      }
+      props.setProperties({
+        ATT_LOCK_MODE: "fromDate",
+        ATT_ALLOW_FROM_DATE: fromDate
+      });
+      invalidateDashCache_();
+      return {
+        rowIndex: 0,
+        mode: "updated",
+        ref: "ATT_ALLOW_FROM_DATE:" + fromDate,
+        extra: { lockMode: "fromDate", allowFromDate: fromDate, backdateDays: getAttBackdateDays_(), today: today },
+        message: "✅ हजेरी संपादन मर्यादा जतन झाली: दि. " + fromDate + " पासून आजपर्यंत बदल करता येईल."
+      };
+    }
     var days = parseInt(d.backdateDays, 10);
     if (isNaN(days) || days < -1 || days > 365) {
       return {status:"error", message:"वैध दिवस निवडा (-1 अमर्याद, 0 फक्त आज, 1, 2, 3, 7)."};
     }
-    PropertiesService.getScriptProperties().setProperty("ATT_BACKDATE_DAYS", String(days));
+    props.setProperties({
+      ATT_LOCK_MODE: "days",
+      ATT_BACKDATE_DAYS: String(days)
+    });
     invalidateDashCache_();
     var label = days < 0 ? "लॉक बंद (कोणत्याही मागील तारखेची मुभा)" : (days === 0 ? "फक्त आजची तारीख" : ("आज + मागील " + days + " दिवस"));
     return {
       rowIndex: 0,
       mode: "updated",
       ref: "ATT_BACKDATE_DAYS:" + days,
-      extra: { backdateDays: days, today: todayStr() },
+      extra: { lockMode: "days", allowFromDate: getAttAllowFromDate_(), backdateDays: days, today: today },
       message: "✅ हजेरी संपादन मर्यादा जतन झाली: " + label
     };
   } catch (err) {
@@ -14001,6 +14075,8 @@ function doGetDashboardBootBundle(p, cb) {
       rosterVer: rVer,
       studentsCacheWarm: warmCache,
       attBackdateDays: getAttBackdateDays_(),
+      attLockMode: getAttLockMode_(),
+      attAllowFromDate: getAttAllowFromDate_(),
       schemaHealthy: schemaGuard.healthy,
       schemaIssues: schemaGuard.issues,
       healthAlerts: getHealthAlertsSummary_(false),
@@ -18440,9 +18516,9 @@ function tokenHash_(tok) {
 
 function getAppUpdateConfigObj_() {
   var props = PropertiesService.getScriptProperties();
-  var code = parseInt(props.getProperty("APP_LATEST_VERSION_CODE") || "3200", 10);
-  if (isNaN(code) || code < 1) code = 3200;
-  var name = String(props.getProperty("APP_LATEST_VERSION_NAME") || SERVER_VERSION || "V32").trim();
+  var code = parseInt(props.getProperty("APP_LATEST_VERSION_CODE") || "3400", 10);
+  if (isNaN(code) || code < 1) code = 3400;
+  var name = String(props.getProperty("APP_LATEST_VERSION_NAME") || SERVER_VERSION || "V34").trim();
   var force = props.getProperty("APP_FORCE_UPDATE") === "1";
   var url = String(props.getProperty("APP_PLAY_STORE_URL") || DEFAULT_PLAY_STORE_URL_).trim() || DEFAULT_PLAY_STORE_URL_;
   var msg = String(props.getProperty("APP_UPDATE_MESSAGE") || "").trim();
@@ -18482,11 +18558,11 @@ function doSaveAppUpdateConfig(d) {
     }
     var name = String(d.latestVersionName || "").trim();
     if (!name || name.length > 24) {
-      return { status: "error", message: "वैध आवृत्ती नाव टाका (उदा. V32)." };
+      return { status: "error", message: "वैध आवृत्ती नाव टाका (उदा. V34)." };
     }
     var code = parseInt(String(d.latestVersionCode || "").trim(), 10);
     if (isNaN(code) || code < 1) {
-      return { status: "error", message: "वैध Version Code टाका (उदा. 3200)." };
+      return { status: "error", message: "वैध Version Code टाका (उदा. 3400)." };
     }
     var force = parseBoolFlag_(d.forceUpdate, false);
     var url = String(d.playStoreUrl || DEFAULT_PLAY_STORE_URL_).trim();
@@ -18759,6 +18835,7 @@ function doGetSchoolDailyAttendance(p, cb) {
 
     var tot = {
       enrolledGirls: 0, enrolledBoys: 0, enrolledTotal: 0,
+      markedEnrolledTotal: 0,
       presentGirls: 0, presentBoys: 0, presentTotal: 0,
       absentGirls: 0, absentBoys: 0, absentTotal: 0,
       markedClasses: 0, totalClasses: rowsOut.length
@@ -18769,6 +18846,7 @@ function doGetSchoolDailyAttendance(p, cb) {
       tot.enrolledTotal += r.enrolledTotal;
       if (r.marked) {
         tot.markedClasses++;
+        tot.markedEnrolledTotal += r.enrolledTotal;
         tot.presentGirls += r.presentGirls;
         tot.presentBoys += r.presentBoys;
         tot.presentTotal += r.presentTotal;
@@ -18782,10 +18860,112 @@ function doGetSchoolDailyAttendance(p, cb) {
       status: "ok",
       date: date,
       isSunday: isSunday,
+      shiftConfig: getSchoolShiftConfigObj_(),
       totals: tot,
       rows: rowsOut
     });
   } catch (err) {
     return wrap(cb, { status: "error", message: err.toString() });
+  }
+}
+
+/* =========================================================================
+ * V34: SCHOOL SHIFT MANAGEMENT (Two-Shift Config: Morning & Afternoon)
+ * ========================================================================= */
+function parseClassListProp_(raw, fallback) {
+  var allowed = { "1st":1,"2nd":1,"3rd":1,"4th":1,"5th":1,"6th":1,"7th":1,"8th":1,"9th":1,"10th":1 };
+  var arr = [];
+  if (raw === null || raw === undefined || String(raw).trim() === "") {
+    return fallback.slice();
+  }
+  try {
+    var s = String(raw).trim();
+    if (s.charAt(0) === "[") {
+      arr = JSON.parse(s);
+    } else {
+      arr = s.split(",").map(function(x){ return x.trim(); });
+    }
+  } catch (e) {
+    arr = String(raw).split(",").map(function(x){ return x.trim(); });
+  }
+  var out = [];
+  var seen = {};
+  (Array.isArray(arr) ? arr : []).forEach(function(c) {
+    var k = String(c || "").trim();
+    if (allowed[k] && !seen[k]) {
+      seen[k] = true;
+      out.push(k);
+    }
+  });
+  return out;
+}
+
+function getSchoolShiftConfigObj_() {
+  var props = PropertiesService.getScriptProperties();
+  var enabledRaw = props.getProperty("SCHOOL_SHIFT_ENABLED");
+  var enabled = (enabledRaw === "1" || enabledRaw === "true");
+  var morning = parseClassListProp_(props.getProperty("SCHOOL_SHIFT_MORNING_CLASSES"), ["8th", "9th", "10th"]);
+  var afternoon = parseClassListProp_(props.getProperty("SCHOOL_SHIFT_AFTERNOON_CLASSES"), ["5th", "6th", "7th"]);
+  return {
+    twoShiftEnabled: enabled,
+    morningClasses: morning,
+    afternoonClasses: afternoon,
+    updatedBy: String(props.getProperty("SCHOOL_SHIFT_UPDATED_BY") || "").trim(),
+    updatedAt: String(props.getProperty("SCHOOL_SHIFT_UPDATED_AT") || "").trim()
+  };
+}
+
+function doGetSchoolShiftConfig(p, cb) {
+  try {
+    var cfg = getSchoolShiftConfigObj_();
+    cfg.status = "ok";
+    cfg.canEdit = isMasterOrSuper_(p && p.requesterRole);
+    return wrap(cb, cfg);
+  } catch (err) {
+    return wrap(cb, { status: "error", message: err.toString() });
+  }
+}
+
+function doSaveSchoolShiftConfig(d) {
+  try {
+    if (!d || !isMasterOrSuper_(d.requesterRole)) {
+      return {
+        status: "error",
+        code: "forbidden",
+        message: "शाळा शिफ्ट सेटिंग बदलण्याचा अधिकार फक्त Super Master व Master यांना आहे."
+      };
+    }
+    var enabled = parseBoolFlag_(d.twoShiftEnabled, parseBoolFlag_(d.enabled, false));
+    var morning = parseClassListProp_(d.morningClasses, []);
+    var afternoon = parseClassListProp_(d.afternoonClasses, []);
+    if (enabled && morning.length === 0 && afternoon.length === 0) {
+      return { status: "error", message: "दोन शिफ्ट सुरू करताना सकाळ किंवा दुपार सत्रासाठी किमान एक वर्ग निवडा." };
+    }
+    var who = String(d.requesterUser || "").trim();
+    var when = istTimestamp_();
+    PropertiesService.getScriptProperties().setProperties({
+      SCHOOL_SHIFT_ENABLED: enabled ? "1" : "0",
+      SCHOOL_SHIFT_MORNING_CLASSES: JSON.stringify(morning),
+      SCHOOL_SHIFT_AFTERNOON_CLASSES: JSON.stringify(afternoon),
+      SCHOOL_SHIFT_UPDATED_BY: who,
+      SCHOOL_SHIFT_UPDATED_AT: when
+    });
+    return {
+      rowIndex: 0,
+      mode: "updated",
+      ref: "SCHOOL_SHIFT_CONFIG:" + (enabled ? "ON" : "OFF"),
+      extra: {
+        twoShiftEnabled: enabled,
+        morningClasses: morning,
+        afternoonClasses: afternoon,
+        updatedBy: who,
+        updatedAt: when
+      },
+      message: enabled
+        ? "✅ दोन शिफ्ट सेटिंग जतन झाली (सकाळ: " + morning.length + " इयत्ता, दुपार: " + afternoon.length + " इयत्ता)."
+        : "✅ शाळा एकच शिफ्ट (Single Shift) म्हणून जतन झाली."
+    };
+  } catch (err) {
+    return { status: "error", message: err.toString() };
   }
 }

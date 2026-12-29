@@ -25,6 +25,7 @@
     shiftRows: [],
     shiftSel: {},
     shiftLabel: 'शिफ्ट १ (सकाळ)',
+    shiftCfg: { twoShiftEnabled: false, morningClasses: ['8th', '9th', '10th'], afternoonClasses: ['5th', '6th', '7th'] },
     certCfg: null,
     updCfg: null,
     devicesMaint: [],
@@ -160,11 +161,11 @@
     card.innerHTML = [
       '<div class="v32-head">',
       '  <div>',
-      '    <h2>🏫 संपूर्ण शाळेचा दैनंदिन हजेरी गोषवारा (V32)</h2>',
-      '    <p>दिनांक • वर्ग / तुकडी • पटावरील / हजर / गैरहजर विद्यार्थी संख्या (<b>मुली / मुले / एकूण</b>)</p>',
+      '    <h2>🏫 संपूर्ण शाळेचा दैनंदिन हजेरी गोषवारा (V34)</h2>',
+      '    <p>दिनांक • वर्ग / तुकडी • इयत्तानिहाय एकूण • पटावरील / हजर / गैरहजर (<b>मुली / मुले / एकूण</b>)</p>',
       '  </div>',
       '  <div class="v32-row" style="margin:0">',
-      '    <button type="button" class="btn btn-green btn-sm" id="v32AttPdfBtn" onclick="window.sgsV32.printDailyAtt()">📥 A4 PDF / प्रिंट</button>',
+      '    <button type="button" class="btn btn-green btn-sm" id="v32AttPdfBtn" onclick="window.sgsV32.printDailyAtt()">📥 A4 उभे PDF / प्रिंट</button>',
       '    <button type="button" class="btn btn-blue btn-sm" id="v32AttShareBtn" onclick="window.sgsV32.shareDailyAtt()">📲 शेअर सारांश</button>',
       '  </div>',
       '</div>',
@@ -224,7 +225,55 @@
       ].join('');
     }
 
-    var bodyRows = rows.map(function (r) {
+    function buildAttLinesLocal_(list) {
+      var out = [];
+      var idx = 0;
+      while (idx < list.length) {
+        var iy = list[idx].iyatta;
+        var grp = [];
+        while (idx < list.length && list[idx].iyatta === iy) {
+          grp.push(list[idx]);
+          out.push({ type: 'div', r: list[idx] });
+          idx++;
+        }
+        var eg = 0, eb = 0, et = 0, pg = 0, pb = 0, pt = 0, ag = 0, ab = 0, at = 0, mk = 0;
+        grp.forEach(function (g) {
+          eg += g.enrolledGirls || 0; eb += g.enrolledBoys || 0; et += g.enrolledTotal || 0;
+          if (g.marked) {
+            mk++;
+            pg += g.presentGirls || 0; pb += g.presentBoys || 0; pt += g.presentTotal || 0;
+            ag += g.absentGirls || 0; ab += g.absentBoys || 0; at += g.absentTotal || 0;
+          }
+        });
+        out.push({
+          type: 'subtotal',
+          label: (CLASS_MR[iy] || iy) + ' एकूण',
+          markedCount: mk,
+          totalCount: grp.length,
+          enrolledGirls: eg, enrolledBoys: eb, enrolledTotal: et,
+          presentGirls: pg, presentBoys: pb, presentTotal: pt,
+          absentGirls: ag, absentBoys: ab, absentTotal: at
+        });
+      }
+      return out;
+    }
+    _state.lastBuildAttLines = buildAttLinesLocal_;
+
+    var lines = buildAttLinesLocal_(rows);
+    var bodyRows = lines.map(function (ln) {
+      if (ln.type === 'subtotal') {
+        var subNote = ln.markedCount < ln.totalCount ? ' <small style="opacity:.75">(' + ln.markedCount + '/' + ln.totalCount + ')</small>' : '';
+        return '<tr style="background:#3a3216;font-weight:700;border-top:1.5px solid #d4902a;border-bottom:1.5px solid #d4902a">'
+          + '<td>' + esc_(dt) + '</td>'
+          + '<td style="text-align:left;color:#ffe082">' + esc_(ln.label) + subNote + '</td>'
+          + '<td style="color:#ffe082">' + ln.enrolledGirls + '</td><td style="color:#ffe082">' + ln.enrolledBoys + '</td><td style="color:#ffd54f"><b>' + ln.enrolledTotal + '</b></td>'
+          + (ln.markedCount > 0
+              ? ('<td style="color:#8df0b5">' + ln.presentGirls + '</td><td style="color:#8df0b5">' + ln.presentBoys + '</td><td style="color:#8df0b5"><b>' + ln.presentTotal + '</b></td>'
+                + '<td style="color:#ff9d9d">' + ln.absentGirls + '</td><td style="color:#ff9d9d">' + ln.absentBoys + '</td><td style="color:#ff9d9d"><b>' + ln.absentTotal + '</b></td>')
+              : '<td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>')
+          + '</tr>';
+      }
+      var r = ln.r;
       var clsName = (CLASS_MR[r.iyatta] || r.iyatta) + (r.tukdi ? (' ' + r.tukdi) : '');
       if (!r.marked) {
         return '<tr class="pending">'
@@ -286,7 +335,20 @@
       '--------------------------------',
       'वर्ग/तुकडी | पट (मुली/मुले/एकूण) | हजर | गैरहजर'
     ];
-    (d.rows || []).forEach(function (r) {
+    var grouped = _state.lastBuildAttLines ? _state.lastBuildAttLines(d.rows || []) : (d.rows || []).map(function (r) { return { type: 'div', r: r }; });
+    grouped.forEach(function (ln) {
+      if (ln.type === 'subtotal') {
+        if (ln.markedCount > 0) {
+          lines.push('▶ ' + ln.label + ' | ' + ln.enrolledGirls + '/' + ln.enrolledBoys + '/' + ln.enrolledTotal + ' | '
+            + ln.presentGirls + '/' + ln.presentBoys + '/' + ln.presentTotal + ' | '
+            + ln.absentGirls + '/' + ln.absentBoys + '/' + ln.absentTotal);
+        } else {
+          lines.push('▶ ' + ln.label + ' | ' + ln.enrolledGirls + '/' + ln.enrolledBoys + '/' + ln.enrolledTotal + ' | हजेरी बाकी | —');
+        }
+        lines.push('');
+        return;
+      }
+      var r = ln.r;
       var cls = (CLASS_MR[r.iyatta] || r.iyatta) + (r.tukdi ? (' ' + r.tukdi) : '');
       if (!r.marked) {
         lines.push(cls + ' | ' + r.enrolledGirls + '/' + r.enrolledBoys + '/' + r.enrolledTotal + ' | हजेरी बाकी | —');
@@ -319,7 +381,21 @@
     if (!d) { setMsg_('v32AttStatus', 'आधी हजेरी गोषवारा लोड करा.', 'err'); return; }
     var dt = fmtDateMr_(d.date || _state.attDate);
     var t = d.totals || {};
-    var rowsHtml = (d.rows || []).map(function (r) {
+    var grouped = _state.lastBuildAttLines ? _state.lastBuildAttLines(d.rows || []) : (d.rows || []).map(function (r) { return { type: 'div', r: r }; });
+    var rowsHtml = grouped.map(function (ln) {
+      if (ln.type === 'subtotal') {
+        var subCnt = ln.markedCount < ln.totalCount ? ' (' + ln.markedCount + '/' + ln.totalCount + ')' : '';
+        return '<tr style="background:#fef3c7;font-weight:700">'
+          + '<td>' + esc_(dt) + '</td>'
+          + '<td style="text-align:left;color:#1a2a4a">' + esc_(ln.label + subCnt) + '</td>'
+          + '<td>' + ln.enrolledGirls + '</td><td>' + ln.enrolledBoys + '</td><td>' + ln.enrolledTotal + '</td>'
+          + (ln.markedCount > 0
+              ? ('<td style="color:#1b7f4b">' + ln.presentGirls + '</td><td style="color:#1b7f4b">' + ln.presentBoys + '</td><td style="color:#1b7f4b">' + ln.presentTotal + '</td>'
+                + '<td style="color:#9f1239">' + ln.absentGirls + '</td><td style="color:#9f1239">' + ln.absentBoys + '</td><td style="color:#9f1239">' + ln.absentTotal + '</td>')
+              : '<td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>')
+          + '</tr>';
+      }
+      var r = ln.r;
       var cls = (CLASS_MR[r.iyatta] || r.iyatta) + (r.tukdi ? (' ' + r.tukdi) : '');
       if (!r.marked) {
         return '<tr style="background:#fff8e1"><td>' + esc_(dt) + '</td><td style="text-align:left"><b>' + esc_(cls) + '</b> (बाकी)</td>'
@@ -331,26 +407,26 @@
         + '<td>' + r.presentGirls + '</td><td>' + r.presentBoys + '</td><td><b>' + r.presentTotal + '</b></td>'
         + '<td>' + r.absentGirls + '</td><td>' + r.absentBoys + '</td><td><b>' + r.absentTotal + '</b></td></tr>';
     }).join('');
-    rowsHtml += '<tr style="background:#e8eef7;font-weight:700"><td>' + esc_(dt) + '</td><td style="text-align:left">एकूण शाळा (' + (t.markedClasses || 0) + '/' + (t.totalClasses || 0) + ' वर्ग)</td>'
+    rowsHtml += '<tr style="background:#1a2a4a;color:#fff;font-weight:700"><td>' + esc_(dt) + '</td><td style="text-align:left">एकूण शाळा (' + (t.markedClasses || 0) + '/' + (t.totalClasses || 0) + ')</td>'
       + '<td>' + (t.enrolledGirls || 0) + '</td><td>' + (t.enrolledBoys || 0) + '</td><td>' + (t.enrolledTotal || 0) + '</td>'
       + '<td>' + (t.presentGirls || 0) + '</td><td>' + (t.presentBoys || 0) + '</td><td>' + (t.presentTotal || 0) + '</td>'
       + '<td>' + (t.absentGirls || 0) + '</td><td>' + (t.absentBoys || 0) + '</td><td>' + (t.absentTotal || 0) + '</td></tr>';
 
-    var win = window.open('', '_blank', 'width=1024,height=720');
+    var win = window.open('', '_blank', 'width=794,height=1050');
     if (!win) { setMsg_('v32AttStatus', 'पॉप-अप ब्लॉक झाले आहे — कृपया Allow करा.', 'err'); return; }
     win.document.write('<!doctype html><html lang="mr"><head><meta charset="utf-8"><title>दैनिक हजेरी गोषवारा - ' + esc_(dt) + '</title>'
       + '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari:wght@400;600;700&display=swap">'
-      + '<style>@page{size:A4 landscape;margin:10mm}body{font-family:"Noto Serif Devanagari",serif;color:#111;margin:0}'
-      + 'h1{text-align:center;font-size:18px;margin:0 0 2px;color:#1a2a4a}h2{text-align:center;font-size:14px;margin:0 0 10px;color:#444}'
-      + 'table{width:100%;border-collapse:collapse;font-size:11.5px}th,td{border:1px solid #333;padding:5px 4px;text-align:center}'
+      + '<style>@page{size:A4 portrait;margin:8mm}body{font-family:"Noto Serif Devanagari",serif;color:#111;margin:0}'
+      + 'h1{text-align:center;font-size:15px;margin:0 0 2px;color:#1a2a4a}h2{text-align:center;font-size:12px;margin:0 0 8px;color:#444}'
+      + 'table{width:100%;border-collapse:collapse;font-size:9.8px}th,td{border:1px solid #333;padding:3.5px 2px;text-align:center}'
       + 'thead th{background:#1a2a4a;color:#fff}thead tr.sub th{background:#e2e8f0;color:#111}</style></head><body>'
       + '<h1>श्री.गोविंदराम सेक्सरिया हायस्कूल, पाचोरा (UDISE: 27031201718)</h1>'
       + '<h2>संपूर्ण शाळेचा दैनिक हजेरी गोषवारा — दिनांक: ' + esc_(dt) + '</h2>'
-      + '<table><thead><tr><th rowspan="2">दिनांक</th><th rowspan="2">वर्ग / तुकडी</th>'
-      + '<th colspan="3">पटावरील विद्यार्थी संख्या</th><th colspan="3">हजर विद्यार्थी संख्या</th><th colspan="3">गैरहजर विद्यार्थी संख्या</th></tr>'
+      + '<table><thead><tr><th rowspan="2" style="width:66px">दिनांक</th><th rowspan="2" style="width:94px">वर्ग / तुकडी</th>'
+      + '<th colspan="3">पटावरील विद्यार्थी</th><th colspan="3">हजर विद्यार्थी</th><th colspan="3">गैरहजर विद्यार्थी</th></tr>'
       + '<tr class="sub"><th>मुली</th><th>मुले</th><th>एकूण</th><th>मुली</th><th>मुले</th><th>एकूण</th><th>मुली</th><th>मुले</th><th>एकूण</th></tr></thead>'
       + '<tbody>' + rowsHtml + '</tbody></table>'
-      + '<p style="margin-top:18px;display:flex;justify-content:space-between;font-size:12px"><span>पर्यवेक्षक स्वाक्षरी</span><span>मुख्याध्यापक स्वाक्षरी</span></p>'
+      + '<p style="margin-top:22px;display:flex;justify-content:space-between;font-size:11px"><span>पर्यवेक्षक स्वाक्षरी</span><span>मुख्याध्यापक स्वाक्षरी</span></p>'
       + '<script>window.onload=function(){window.print();}</script></body></html>');
     win.document.close();
   }
@@ -389,15 +465,34 @@
       '  </div>',
       '</div>',
 
-      // दोन शिफ्ट हजेरी बाकी रिमाइंडर
+      // शाळा शिफ्ट मॅनेजमेंट + शिफ्टनिहाय हजेरी रिमाइंडर
       '<div class="v32-card" id="v32ShiftPushCard">',
-      '  <div class="v32-head"><div><h2>⏰ दोन शिफ्ट हजेरी बाकी रिमाइंडर (Push Notification)</h2><p>हजेरी बाकी असलेल्या विशिष्ट वर्गांना चेकलिस्टने तात्काळ Push सूचना पाठवा</p></div>',
-      '    <button type="button" class="btn btn-blue btn-sm" onclick="window.sgsV32.loadShiftClasses()">🔄 स्थिती पहा</button></div>',
+      '  <div class="v32-head"><div><h2>⏰ शाळा शिफ्ट मॅनेजमेंट व हजेरी रिमाइंडर</h2><p>शाळा दोन शिफ्टमध्ये असल्यास सकाळ व दुपार सत्राचे वर्ग निवडा आणि बाकी वर्गांना Push सूचना पाठवा</p></div>',
+      '    <button type="button" class="btn btn-blue btn-sm" onclick="window.sgsV32.loadShiftConfig();window.sgsV32.loadShiftClasses()">🔄 स्थिती पहा</button></div>',
       '  <div class="v32-body">',
+      '    <div style="background:rgba(212,144,42,.10);border:1px solid rgba(212,144,42,.40);border-radius:10px;padding:10px;margin-bottom:12px">',
+      '      <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;margin-bottom:8px">',
+      '        <input type="checkbox" id="v32TwoShiftToggle" onchange="window.sgsV32.onShiftToggle()"> शाळा दोन शिफ्ट (सत्र) मध्ये आहे का?',
+      '      </label>',
+      '      <div id="v32ShiftClassesBox" style="display:none">',
+      '        <div style="font-size:12px;color:#ffd67a;font-weight:700;margin:6px 0 4px">🌅 सकाळ सत्रातील वर्ग निवडा:</div>',
+      '        <div class="v32-row" id="v32MorningClsRow">'
+                 + CLASSES.map(function (c) { return '<label style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;background:#13213d;padding:4px 8px;border-radius:8px;cursor:pointer"><input type="checkbox" data-shift="morning" value="' + c + '" onchange="window.sgsV32.onShiftClassPick(\'morning\',\'' + c + '\',this.checked)"> ' + CLASS_MR[c] + '</label>'; }).join('')
+                 + '</div>',
+      '        <div style="font-size:12px;color:#ffd67a;font-weight:700;margin:8px 0 4px">☀️ दुपार सत्रातील वर्ग निवडा:</div>',
+      '        <div class="v32-row" id="v32AfternoonClsRow">'
+                 + CLASSES.map(function (c) { return '<label style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;background:#13213d;padding:4px 8px;border-radius:8px;cursor:pointer"><input type="checkbox" data-shift="afternoon" value="' + c + '" onchange="window.sgsV32.onShiftClassPick(\'afternoon\',\'' + c + '\',this.checked)"> ' + CLASS_MR[c] + '</label>'; }).join('')
+                 + '</div>',
+      '      </div>',
+      '      <div class="v32-row" style="margin:8px 0 0">',
+      '        <button type="button" class="btn btn-green btn-sm" onclick="window.sgsV32.saveShiftConfig()">💾 शिफ्ट सेटिंग जतन करा</button>',
+      '      </div>',
+      '      <div id="v32ShiftCfgStatus" class="v32-msg"></div>',
+      '    </div>',
       '    <div class="v32-row">',
       '      <input type="date" id="v32ShiftDate" class="v32-in" value="' + esc_(_state.shiftDate) + '" onchange="window.sgsV32.loadShiftClasses()">',
-      '      <button type="button" class="btn btn-gray btn-sm" onclick="window.sgsV32.pickShiftPreset(\'morning\')">🌅 शिफ्ट १ (सकाळ: ८–१०)</button>',
-      '      <button type="button" class="btn btn-gray btn-sm" onclick="window.sgsV32.pickShiftPreset(\'afternoon\')">☀️ शिफ्ट २ (दुपार: ५–७)</button>',
+      '      <button type="button" class="btn btn-gray btn-sm" id="v32ShiftPresetMorning" style="display:none" onclick="window.sgsV32.pickShiftPreset(\'morning\')">🌅 सकाळ सत्र</button>',
+      '      <button type="button" class="btn btn-gray btn-sm" id="v32ShiftPresetAfternoon" style="display:none" onclick="window.sgsV32.pickShiftPreset(\'afternoon\')">☀️ दुपार सत्र</button>',
       '      <button type="button" class="btn btn-gray btn-sm" onclick="window.sgsV32.pickShiftPreset(\'pending\')">⏳ सर्व बाकी वर्ग</button>',
       '    </div>',
       '    <div id="v32ShiftList" class="v32-list">वर "🔄 स्थिती पहा" दाबा.</div>',
@@ -593,16 +688,90 @@
     }).join('');
   }
 
+  function applyShiftCfgUi_() {
+    var cfg = _state.shiftCfg || { twoShiftEnabled: false, morningClasses: ['8th', '9th', '10th'], afternoonClasses: ['5th', '6th', '7th'] };
+    var tgl = document.getElementById('v32TwoShiftToggle');
+    if (tgl) tgl.checked = !!cfg.twoShiftEnabled;
+    var box = document.getElementById('v32ShiftClassesBox');
+    if (box) box.style.display = cfg.twoShiftEnabled ? 'block' : 'none';
+    var pm = document.getElementById('v32ShiftPresetMorning');
+    var pa = document.getElementById('v32ShiftPresetAfternoon');
+    if (pm) pm.style.display = cfg.twoShiftEnabled ? '' : 'none';
+    if (pa) pa.style.display = cfg.twoShiftEnabled ? '' : 'none';
+    document.querySelectorAll('input[data-shift="morning"]').forEach(function (el) {
+      el.checked = (cfg.morningClasses || []).indexOf(el.value) !== -1;
+    });
+    document.querySelectorAll('input[data-shift="afternoon"]').forEach(function (el) {
+      el.checked = (cfg.afternoonClasses || []).indexOf(el.value) !== -1;
+    });
+  }
+
+  function loadShiftConfig_() {
+    apiGet_({ action: 'getSchoolShiftConfig' }, function (res) {
+      if (!res || res.status !== 'ok') return;
+      _state.shiftCfg = {
+        twoShiftEnabled: !!res.twoShiftEnabled,
+        morningClasses: Array.isArray(res.morningClasses) ? res.morningClasses : ['8th', '9th', '10th'],
+        afternoonClasses: Array.isArray(res.afternoonClasses) ? res.afternoonClasses : ['5th', '6th', '7th']
+      };
+      applyShiftCfgUi_();
+    });
+  }
+
+  function onShiftToggle_() {
+    var tgl = document.getElementById('v32TwoShiftToggle');
+    _state.shiftCfg.twoShiftEnabled = !!(tgl && tgl.checked);
+    applyShiftCfgUi_();
+  }
+
+  function onShiftClassPick_(shift, cls, checked) {
+    var m = (_state.shiftCfg.morningClasses || []).slice();
+    var a = (_state.shiftCfg.afternoonClasses || []).slice();
+    if (shift === 'morning') {
+      m = m.filter(function (x) { return x !== cls; });
+      if (checked) { m.push(cls); a = a.filter(function (x) { return x !== cls; }); }
+    } else {
+      a = a.filter(function (x) { return x !== cls; });
+      if (checked) { a.push(cls); m = m.filter(function (x) { return x !== cls; }); }
+    }
+    _state.shiftCfg.morningClasses = m;
+    _state.shiftCfg.afternoonClasses = a;
+    applyShiftCfgUi_();
+  }
+
+  function saveShiftConfig_() {
+    if (!isMasterOrSuper_()) { setMsg_('v32ShiftCfgStatus', '❌ फक्त Super Master व Master यांनाच अधिकार आहे.', 'err'); return; }
+    var cfg = _state.shiftCfg;
+    if (cfg.twoShiftEnabled && !(cfg.morningClasses || []).length && !(cfg.afternoonClasses || []).length) {
+      setMsg_('v32ShiftCfgStatus', '⚠️ सकाळ किंवा दुपार सत्रासाठी किमान एक वर्ग निवडा.', 'err');
+      return;
+    }
+    setMsg_('v32ShiftCfgStatus', '⏳ शिफ्ट सेटिंग जतन होत आहे...', 'info');
+    apiPost_({
+      action: 'saveSchoolShiftConfig',
+      twoShiftEnabled: cfg.twoShiftEnabled ? '1' : '0',
+      morningClasses: (cfg.morningClasses || []).join(','),
+      afternoonClasses: (cfg.afternoonClasses || []).join(',')
+    }, function (res) {
+      if (!res || res.status !== 'ok') {
+        setMsg_('v32ShiftCfgStatus', '❌ ' + ((res && res.message) || 'जतन झाले नाही.'), 'err');
+        return;
+      }
+      setMsg_('v32ShiftCfgStatus', res.message || '✅ शिफ्ट सेटिंग जतन झाली!', 'ok');
+    });
+  }
+
   function pickShiftPreset_(mode) {
     _state.shiftSel = {};
+    var cfg = _state.shiftCfg || { morningClasses: ['8th', '9th', '10th'], afternoonClasses: ['5th', '6th', '7th'] };
     if (mode === 'morning') _state.shiftLabel = 'शिफ्ट १ (सकाळ)';
     else if (mode === 'afternoon') _state.shiftLabel = 'शिफ्ट २ (दुपार)';
     else _state.shiftLabel = '';
     _state.shiftRows.forEach(function (r) {
       var k = r.iyatta + '|' + r.tukdi;
       if (mode === 'pending' && !r.marked) _state.shiftSel[k] = true;
-      if (mode === 'morning' && !r.marked && (r.iyatta === '8th' || r.iyatta === '9th' || r.iyatta === '10th')) _state.shiftSel[k] = true;
-      if (mode === 'afternoon' && !r.marked && (r.iyatta === '5th' || r.iyatta === '6th' || r.iyatta === '7th')) _state.shiftSel[k] = true;
+      if (mode === 'morning' && !r.marked && (cfg.morningClasses || []).indexOf(r.iyatta) !== -1) _state.shiftSel[k] = true;
+      if (mode === 'afternoon' && !r.marked && (cfg.afternoonClasses || []).indexOf(r.iyatta) !== -1) _state.shiftSel[k] = true;
     });
     renderShiftList_();
   }
@@ -788,6 +957,7 @@
         if (name === 'attanalytics' && isMasterOrClerk_()) loadDailyAtt_();
         if (name === 'maintenance' && isMasterOrSuper_()) {
           renderBulkStudents_();
+          loadShiftConfig_();
           loadShiftClasses_();
           loadCertPush_();
           loadUpdCfg_();
@@ -828,6 +998,10 @@
     },
     saveBulkDiv: saveBulkDiv_,
     loadShiftClasses: loadShiftClasses_,
+    loadShiftConfig: loadShiftConfig_,
+    onShiftToggle: onShiftToggle_,
+    onShiftClassPick: onShiftClassPick_,
+    saveShiftConfig: saveShiftConfig_,
     toggleShift: function (k, checked) { _state.shiftSel[k] = !!checked; },
     pickShiftPreset: pickShiftPreset_,
     sendShiftPush: sendShiftPush_,

@@ -1680,14 +1680,19 @@
       <div class="frow" style="gap:14px;align-items:flex-end;flex-wrap:wrap">
         <div class="fg" style="min-width:240px;flex:1">
           <label>वर्गशिक्षकांसाठी हजेरी संपादन मर्यादा</label>
-          <select id="attLock_days" style="padding:7px 10px;border-radius:var(--r);border:1.5px solid var(--pb);background:var(--peach);font-family:inherit;font-size:14px;width:100%">
+          <select id="attLock_days" onchange="attLockOnModeChange()" style="padding:7px 10px;border-radius:var(--r);border:1.5px solid var(--pb);background:var(--peach);font-family:inherit;font-size:14px;width:100%">
             <option value="0">फक्त आजची तारीख (0 दिवस)</option>
             <option value="1" selected>आज + काल (मागील १ दिवस — डिफॉल्ट)</option>
             <option value="2">आज + मागील २ दिवस</option>
             <option value="3">आज + मागील ३ दिवस</option>
             <option value="7">आज + मागील ७ दिवस</option>
             <option value="-1">लॉक बंद (सर्व मागील तारखा खुल्या)</option>
+            <option value="fromDate">📅 विशिष्ट तारखेपर्यंत (तारीख निवडा)</option>
           </select>
+        </div>
+        <div class="fg" id="attLock_fromDateWrap" style="min-width:210px;display:none">
+          <label>या तारखेपर्यंत बदल करता येईल</label>
+          <input type="date" id="attLock_fromDate" style="padding:7px 10px;border-radius:var(--r);border:1.5px solid var(--pb);background:var(--peach);font-family:inherit;font-size:14px;width:100%">
         </div>
         <div class="fg" style="flex:0 0 auto"><button type="button" class="btn btn-gold" onclick="attLockSaveWeb()">💾 मर्यादा जतन करा</button></div>
       </div>
@@ -4475,11 +4480,11 @@ function getPhotoUrlByRegNo(regNo) {
 </div>
 
 <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="मुख्य नेव्हिगेशन"></nav>
-<script defer src="script.js?v=32"></script>
-<script defer src="v30_features.js?v=32"></script>
-<script defer src="sheet_maint_v3007.js?v=32"></script>
-<script defer src="left_students_v3011.js?v=32"></script>
-<script defer src="push_v3016.js?v=32"></script>
-<script defer src="v32_features.js?v=32"></script>
+<script defer src="script.js?v=34"></script>
+<script defer src="v30_features.js?v=34"></script>
+<script defer src="sheet_maint_v3007.js?v=34"></script>
+<script defer src="left_students_v3011.js?v=34"></script>
+<script defer src="push_v3016.js?v=34"></script>
+<script defer src="v32_features.js?v=34"></script>
 </body>
 </html>

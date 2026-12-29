@@ -32,7 +32,7 @@ window.androidBackPressed = function() {
 
 
 // URL persistence & Daily First-Login Refresh
-var DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbxRuubdYH1VGsFGUwk1-zICPkkRxlA0h8ZXrSgn8ZysbNFCasVdKbmUVQpHKdAO4RjYdQ/exec';
+var DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbx1_6xrfwkpurRc458EF-jJA8WQdVyMoxBXRyVdDFQ-8tHEXLzYSeCDoM-U0oyEOPtD0w/exec';
 var SGS_KNOWN_DEFAULT_URL_KEY = 'sgs_known_default_url';
 var SGS_DAILY_REFRESH_DATE_KEY = 'sgs_daily_refresh_date';
 var SGS_DAILY_REFRESH_MS_KEY = 'sgs_daily_refresh_ms';
@@ -1626,7 +1626,7 @@ var clientPerf = [];
 // नियम: पैसा/थकबाकी/फी जमा स्क्रीनवर कधीही जुना डेटा नाही • २४ तासांहून जुना cache वापरत नाही • अॅप-आवृत्ती बदलल्यास रद्द •
 //       प्रत्येकी ~300 KB / एकूण ~1 MB मर्यादा • Logout वर पूर्ण पुसले जाते • Token कधीही साठवत नाही (फक्त उत्तर).
 // =====================================================================
-var APP_VERSION = 'V33';
+var APP_VERSION = 'V34';
 var REQUIRED_SCHEMA_VERSION = 6;
 var REQUIRED_CAPABILITIES = ['bulkImportStudents', 'deltaSync', 'lcApproval', 'qrHmac', 'rateLimit', 'certVoid', 'backdateAttLock', 'absenceFollowup', 'monthlyArchiveViewer', 'sheetOptimizer', 'healthScorecard', 'autoWarmTrigger', 'logBufferInstantFlush', 'instantSync', 'shardedEditVers', 'teacherBootBundle', 'lockSafeWrites', 'postLogin', 'versionRegistry', 'phoneticSearch', 'bilingualNameSearch', 'autoTrimRows', 'weeklyHealthTrigger', 'duplicateRepair', 'propQuotaClean', 'schemaAutoFix', 'autofillEng', 'pagedSync', 'clientErrorAnalyzer', 'healthAlerts', 'autoUpdate', 'recycleBin', 'autoRollGen', 'dashBootBundle', 'silentRefresh', 'orphanPhotoClean', 'oldLogTrim90', 'contactDupAudit', 'formulaAudit', 'trend7d', 'leftStudentsRegister', 'lcSameSerialRevise'];
 var SWR_PREFIX = 'sgs_swr:';
@@ -7819,20 +7819,42 @@ function feeLoadCurrentTotal() {
 }
 
 window._sgsAttBackdateDays = (typeof window._sgsAttBackdateDays === 'number') ? window._sgsAttBackdateDays : 1;
+window._sgsAttLockMode = window._sgsAttLockMode || 'days';
+window._sgsAttAllowFromDate = window._sgsAttAllowFromDate || '';
 window._sgsServerToday = window._sgsServerToday || '';
+
+function attLockOnModeChange() {
+  var sel = document.getElementById('attLock_days');
+  var wrap = document.getElementById('attLock_fromDateWrap');
+  var inp = document.getElementById('attLock_fromDate');
+  var isDate = sel && sel.value === 'fromDate';
+  if (wrap) wrap.style.display = isDate ? '' : 'none';
+  if (isDate && inp && !inp.value) {
+    inp.value = window._sgsAttAllowFromDate || window._sgsServerToday || new Date().toISOString().slice(0, 10);
+  }
+}
 
 function attLockLoadWeb() {
   var stEl = document.getElementById('attLock_status');
   var sel = document.getElementById('attLock_days');
+  var inp = document.getElementById('attLock_fromDate');
   if (stEl) stEl.textContent = '⏳ सध्याची मर्यादा Load होत आहे...';
   jsonpRequest({ action: 'getAttendanceLockConfig' }, function(r) {
-    if (r && r.status === 'ok' && r.backdateDays !== undefined) {
-      var days = parseInt(r.backdateDays, 10);
-      if (!isNaN(days)) window._sgsAttBackdateDays = days;
+    if (r && r.status === 'ok') {
+      if (r.backdateDays !== undefined) {
+        var days = parseInt(r.backdateDays, 10);
+        if (!isNaN(days)) window._sgsAttBackdateDays = days;
+      }
+      if (r.lockMode) window._sgsAttLockMode = String(r.lockMode);
+      if (r.allowFromDate !== undefined) window._sgsAttAllowFromDate = String(r.allowFromDate || '');
       if (r.today) window._sgsServerToday = String(r.today);
-      if (sel) sel.value = String(window._sgsAttBackdateDays);
-      var lbl = window._sgsAttBackdateDays < 0 ? 'लॉक बंद (सर्व मागील तारखा खुल्या)'
-        : (window._sgsAttBackdateDays === 0 ? 'फक्त आजची तारीख' : ('आज + मागील ' + window._sgsAttBackdateDays + ' दिवस'));
+      if (inp && window._sgsAttAllowFromDate) inp.value = window._sgsAttAllowFromDate;
+      if (sel) sel.value = (window._sgsAttLockMode === 'fromDate') ? 'fromDate' : String(window._sgsAttBackdateDays);
+      attLockOnModeChange();
+      var lbl = (window._sgsAttLockMode === 'fromDate' && window._sgsAttAllowFromDate)
+        ? ('दि. ' + tchFmtDate(window._sgsAttAllowFromDate) + ' पासून आजपर्यंत बदल खुले')
+        : (window._sgsAttBackdateDays < 0 ? 'लॉक बंद (सर्व मागील तारखा खुल्या)'
+          : (window._sgsAttBackdateDays === 0 ? 'फक्त आजची तारीख' : ('आज + मागील ' + window._sgsAttBackdateDays + ' दिवस')));
       if (stEl) stEl.textContent = '✅ सध्याची मर्यादा: ' + lbl;
     } else if (stEl) {
       stEl.textContent = '';
@@ -7846,17 +7868,29 @@ function attLockSaveWeb() {
     return;
   }
   var sel = document.getElementById('attLock_days');
+  var inp = document.getElementById('attLock_fromDate');
   var stEl = document.getElementById('attLock_status');
-  var days = sel ? parseInt(sel.value, 10) : 1;
+  var val = sel ? String(sel.value) : '1';
+  var isDate = (val === 'fromDate');
+  var days = isDate ? window._sgsAttBackdateDays : parseInt(val, 10);
+  var fromDate = isDate ? String((inp && inp.value) || '').trim() : '';
+  if (isDate && !/^\d{4}-\d{2}-\d{2}$/.test(fromDate)) {
+    if (stEl) { stEl.style.color = '#ff9a9a'; stEl.textContent = '⚠️ कृपया वैध तारीख निवडा.'; }
+    return;
+  }
   if (stEl) stEl.textContent = '⏳ जतन होत आहे...';
   smartSaveRaw({
     action: 'saveAttendanceLockConfig',
-    backdateDays: days,
+    lockMode: isDate ? 'fromDate' : 'days',
+    allowFromDate: fromDate,
+    backdateDays: isNaN(days) ? 1 : days,
     requesterUser: currentUser.username,
     requesterRole: currentUser.role
   }, function(r) {
     if (r && r.status === 'ok') {
-      window._sgsAttBackdateDays = days;
+      window._sgsAttLockMode = isDate ? 'fromDate' : 'days';
+      if (isDate) window._sgsAttAllowFromDate = fromDate;
+      else if (!isNaN(days)) window._sgsAttBackdateDays = days;
       if (stEl) { stEl.style.color = '#7ef7a0'; stEl.textContent = r.message || '✅ मर्यादा जतन झाली.'; }
     } else {
       if (stEl) { stEl.style.color = '#ff9a9a'; stEl.textContent = '❌ ' + friendlyMsg((r && r.message) || 'Save Failed'); }
@@ -9022,6 +9056,8 @@ function tchApplyDashboardObj_(r) {
     var bd = parseInt(r.attBackdateDays, 10);
     if (!isNaN(bd)) window._sgsAttBackdateDays = bd;
   }
+  if (r.attLockMode) window._sgsAttLockMode = String(r.attLockMode);
+  if (r.attAllowFromDate !== undefined) window._sgsAttAllowFromDate = String(r.attAllowFromDate || '');
   if (r.serverToday) window._sgsServerToday = String(r.serverToday);
   if (r.rosterVer) window._tchLoadedRosterVer = Number(r.rosterVer) || 0;
   try { tchUpdateAttLockBanner_(); } catch (eLockB) {}
@@ -9126,6 +9162,12 @@ function sgsAttDateLockState(dateIso) {
   if (diffDays < 0) {
     return { locked: true, code: 'future_date_locked', reason: '🔒 भविष्यातील तारखेची (' + tchFmtDate(d) + ') हजेरी भरता येत नाही.' };
   }
+  if (window._sgsAttLockMode === 'fromDate' && window._sgsAttAllowFromDate && /^\d{4}-\d{2}-\d{2}$/.test(window._sgsAttAllowFromDate)) {
+    if (d < window._sgsAttAllowFromDate) {
+      return { locked: true, code: 'backdate_locked', reason: '🔒 दि. ' + tchFmtDate(window._sgsAttAllowFromDate) + ' पूर्वीची हजेरी (' + tchFmtDate(d) + ') लॉक आहे. फक्त दि. ' + tchFmtDate(window._sgsAttAllowFromDate) + ' पासून आजपर्यंत बदल करता येतो.' };
+    }
+    return { locked: false, reason: '' };
+  }
   var maxBack = (typeof window._sgsAttBackdateDays === 'number') ? window._sgsAttBackdateDays : 1;
   if (maxBack >= 0 && diffDays > maxBack) {
     var allowTxt = maxBack === 0 ? 'फक्त आजची तारीख' : ('आज + मागील ' + maxBack + ' दिवस');
@@ -9155,9 +9197,13 @@ function tchInitAttendanceTab() {
   try { sgsLoadHolidaysFromServer(false, function(){ tchUpdateHolidayBanner_(); }); } catch (eH) {}
   try {
     jsonpRequest({ action: 'getAttendanceLockConfig' }, function(r) {
-      if (r && r.status === 'ok' && r.backdateDays !== undefined) {
-        var bd = parseInt(r.backdateDays, 10);
-        if (!isNaN(bd)) window._sgsAttBackdateDays = bd;
+      if (r && r.status === 'ok') {
+        if (r.backdateDays !== undefined) {
+          var bd = parseInt(r.backdateDays, 10);
+          if (!isNaN(bd)) window._sgsAttBackdateDays = bd;
+        }
+        if (r.lockMode) window._sgsAttLockMode = String(r.lockMode);
+        if (r.allowFromDate !== undefined) window._sgsAttAllowFromDate = String(r.allowFromDate || '');
         if (r.today) window._sgsServerToday = String(r.today);
         tchUpdateAttLockBanner_();
       }
@@ -14155,6 +14201,8 @@ function applyServerMeta_(r) {
     var bd = parseInt(r.attBackdateDays, 10);
     if (!isNaN(bd)) window._sgsAttBackdateDays = bd;
   }
+  if (r.attLockMode) window._sgsAttLockMode = String(r.attLockMode);
+  if (r.attAllowFromDate !== undefined) window._sgsAttAllowFromDate = String(r.attAllowFromDate || '');
   if (r.serverToday) window._sgsServerToday = String(r.serverToday);
   try { if (typeof tchUpdateAttLockBanner_ === 'function') tchUpdateAttLockBanner_(); } catch (eB) {}
   var ver = r.version || r.serverVersion || '';
